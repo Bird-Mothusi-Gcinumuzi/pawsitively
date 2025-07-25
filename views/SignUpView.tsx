@@ -1,15 +1,19 @@
 
 import React, { useState } from 'react';
 import { PawIcon, UserCircleIcon, HomeIcon, ArrowLeftIcon, TrophyIcon } from '../components/icons';
-import { Role } from '../types';
+import { Role, ShelterStatus } from '../types';
 
 interface SignUpViewProps {
-  onSignUp: (role: Role) => void;
+  onSignUp: (details: { role: Role; email: string; name: string; address?: string }) => void;
   onNavigateToLogin: () => void;
 }
 
 const SignUpView: React.FC<SignUpViewProps> = ({ onSignUp, onNavigateToLogin }) => {
   const [signUpType, setSignUpType] = useState<'user' | 'shelter' | 'admin' | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
 
   const handleSelectType = (type: 'user' | 'shelter' | 'admin') => {
     setSignUpType(type);
@@ -23,7 +27,12 @@ const SignUpView: React.FC<SignUpViewProps> = ({ onSignUp, onNavigateToLogin }) 
         shelter: Role.Shelter,
         admin: Role.Admin,
       };
-      onSignUp(roleMap[signUpType]);
+      onSignUp({
+        role: roleMap[signUpType],
+        email,
+        name,
+        address,
+      });
     }
   };
 
@@ -83,18 +92,22 @@ const SignUpView: React.FC<SignUpViewProps> = ({ onSignUp, onNavigateToLogin }) 
           <span>Back</span>
         </button>
         <h2 className="text-3xl font-bold text-gray-900 tracking-tight">Create your account</h2>
-        <p className="mt-1 text-gray-600">Signing up as an {titleMap[formType]}.</p>
+        <p className="mt-1 text-gray-600">Signing up as a {titleMap[formType]}.</p>
         
         <form onSubmit={handleSignUpSubmit} className="w-full mt-6 space-y-4">
           <input
             type="email"
             placeholder="Email Address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
             className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
           />
           <input
             type="password"
             placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             required
             className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
           />
@@ -102,6 +115,18 @@ const SignUpView: React.FC<SignUpViewProps> = ({ onSignUp, onNavigateToLogin }) 
             <input
               type="text"
               placeholder="Full Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
+            />
+          )}
+           {formType === 'admin' && (
+            <input
+              type="text"
+              placeholder="Full Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               required
               className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
             />
@@ -111,12 +136,16 @@ const SignUpView: React.FC<SignUpViewProps> = ({ onSignUp, onNavigateToLogin }) 
               <input
                 type="text"
                 placeholder="Shelter Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 required
                 className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
               />
               <input
                 type="text"
                 placeholder="Shelter Address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
                 required
                 className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
               />

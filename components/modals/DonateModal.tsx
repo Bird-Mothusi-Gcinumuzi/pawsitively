@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import ModalWrapper from './ModalWrapper';
 import { Animal } from '../../types';
@@ -7,7 +6,7 @@ interface DonateModalProps {
   isOpen: boolean;
   onClose: () => void;
   animal: Animal | null;
-  onConfirm: (amount: number) => void;
+  onConfirm: (amount: number, shelterId: string) => void;
 }
 
 const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose, animal, onConfirm }) => {
@@ -18,13 +17,13 @@ const DonateModal: React.FC<DonateModalProps> = ({ isOpen, onClose, animal, onCo
 
   const handleConfirm = () => {
     // In a real app, this would trigger the payment gateway
-    onConfirm(amount);
+    onConfirm(amount, animal.shelterId);
   };
 
   return (
     <ModalWrapper title={`Donate to ${animal.name}`} isOpen={isOpen} onClose={onClose}>
         <p className="mb-4">
-            Your contribution helps {animal.shelter.name} provide food, shelter, and medical care. 100% of your donation goes directly to the shelter.
+            Your contribution helps {animal.shelterId} provide food, shelter, and medical care. 100% of your donation goes directly to the shelter.
         </p>
         <div className="grid grid-cols-2 gap-4 mb-6">
             {amounts.map((a) => (

@@ -2,13 +2,15 @@
 import React from 'react';
 import { Animal } from '../types';
 import Badge from './Badge';
+import { HeartIcon } from './icons';
 
 interface AnimalCardProps {
   animal: Animal;
   style?: React.CSSProperties;
+  onLike: (animalId: number) => void;
 }
 
-const AnimalCard: React.FC<AnimalCardProps & React.HTMLAttributes<HTMLDivElement>> = ({ animal, style, ...props }) => {
+const AnimalCard: React.FC<AnimalCardProps & React.HTMLAttributes<HTMLDivElement>> = ({ animal, style, onLike, ...props }) => {
   return (
     <div
       {...props}
@@ -36,8 +38,17 @@ const AnimalCard: React.FC<AnimalCardProps & React.HTMLAttributes<HTMLDivElement
                 <p className="text-gray-600 text-sm mb-2">{animal.species}</p>
                 <p className="text-gray-700 text-base leading-relaxed">{animal.bio}</p>
             </div>
+             <div className="flex justify-center mt-4">
+                <button
+                    onClick={() => onLike(animal.id)}
+                    className="flex items-center gap-2 px-6 py-3 bg-rose-500 text-white font-bold rounded-full shadow-lg hover:bg-rose-600 transition-colors"
+                >
+                    <HeartIcon className="w-6 h-6" />
+                    Like
+                </button>
+            </div>
             <p className="text-center text-xs text-gray-400 mt-2">
-                At {animal.shelter.name}
+                At {animal.shelterId}
             </p>
           </div>
         </div>

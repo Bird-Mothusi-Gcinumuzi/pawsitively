@@ -1,6 +1,5 @@
-
 import React from 'react';
-import { 
+import {
     UserCircleIcon, 
     PencilIcon, 
     BellIcon, 
@@ -23,6 +22,7 @@ interface ProfileViewProps {
       shares: number;
   };
   earnedBadges: Set<BadgeKey>;
+  walkRequests: any[];
 }
 
 const StatItem: React.FC<{ icon: React.ReactNode; value: string; label: string }> = ({ icon, value, label }) => (
@@ -62,8 +62,17 @@ const BadgeDisplay: React.FC<{ badgeInfo: BadgeInfo; isEarned: boolean }> = ({ b
     );
 };
 
+const WalkRequestItem: React.FC<{ request: any }> = ({ request }) => (
+    <div className="flex items-center justify-between gap-4 p-4 border border-gray-200 rounded-xl">
+        <div>
+            <p className="font-bold text-lg text-gray-900">Walk on {request.slot}</p>
+            <p className="text-sm text-gray-500">Status: {request.status}</p>
+        </div>
+    </div>
+);
 
-const ProfileView: React.FC<ProfileViewProps> = ({ onLogout, activityStats, earnedBadges }) => {
+
+const ProfileView: React.FC<ProfileViewProps> = ({ onLogout, activityStats, earnedBadges, walkRequests }) => {
   return (
     <div className="w-full max-w-md h-full flex flex-col gap-8 animate-fade-in-up">
       {/* Profile Header */}
@@ -84,6 +93,20 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onLogout, activityStats, earn
         </div>
       </div>
       
+       {/* Walk Requests Section */}
+        <div>
+            <h3 className="text-lg font-semibold text-gray-700 mb-3 px-1">Your Walk Requests</h3>
+            <div className="space-y-4">
+                {walkRequests.length > 0 ? (
+                    walkRequests.map(request => (
+                        <WalkRequestItem key={request.id} request={request} />
+                    ))
+                ) : (
+                    <p className="text-gray-500 text-center py-8">No walk requests found.</p>
+                )}
+            </div>
+        </div>
+
        {/* Badges Section */}
       <div>
         <h3 className="text-lg font-semibold text-gray-700 mb-3 px-1">Badges Unlocked</h3>

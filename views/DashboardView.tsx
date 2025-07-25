@@ -1,23 +1,27 @@
-
 import React, { useMemo } from 'react';
-import { BadgeType, Animal } from '../types';
+import { BadgeType, Animal, Shelter } from '../types';
 import { PawIcon, UserCircleIcon, HeartIcon, WalkIcon } from '../components/icons';
 import StatCard from '../components/StatCard';
 
 interface DashboardViewProps {
   animals: Animal[];
+  shelters: Shelter[];
 }
 
-const DashboardView: React.FC<DashboardViewProps> = ({ animals }) => {
+const DashboardView: React.FC<DashboardViewProps> = ({ animals, shelters }) => {
   const stats = useMemo(() => {
-    const uniqueShelters = new Set(animals.map(animal => animal.shelter.name));
+    const approvedShelters = shelters.filter(shelter => shelter.status === 'Approved');
+    const uniqueShelterCount = approvedShelters.length;
+    const needsWalkers = animals.filter(d => d.badges.includes(BadgeType.NeedsWalker)).length;
+    const urgentCases = animals.filter(d => d.badges.includes(BadgeType.Urgent)).length;
+
     return {
       animalCount: animals.length,
-      shelterCount: uniqueShelters.size,
-      needsWalkers: animals.filter(d => d.badges.includes(BadgeType.NeedsWalker)).length,
-      urgentCases: animals.filter(d => d.badges.includes(BadgeType.Urgent)).length,
+      shelterCount: uniqueShelterCount,
+      needsWalkers: needsWalkers,
+      urgentCases: urgentCases,
     };
-  }, [animals]);
+  }, [animals, shelters]);
 
   return (
     <div className="w-full max-w-md h-full flex flex-col gap-4">

@@ -1,4 +1,3 @@
-
 export enum AppView {
   Discover,
   Dashboard,
@@ -22,9 +21,23 @@ export enum BadgeType {
   New = 'New Arrival',
 }
 
+export enum ShelterStatus {
+  Pending = 'Pending',
+  Approved = 'Approved',
+  Rejected = 'Rejected',
+}
+
+export interface User {
+  id: string;
+  name: string;
+  role: Role.User;
+}
+
 export interface Shelter {
   id: string;
   name: string;
+  status: ShelterStatus;
+  availableWalkSlots: string[];
 }
 
 export interface Animal {
@@ -35,11 +48,14 @@ export interface Animal {
   bio: string;
   imageUrl: string;
   distance: number; // in km
-  shelter: Shelter;
+  shelterId: string;
   badges: BadgeType[];
 }
 
-export type Dog = Animal;
+export interface Like {
+  userId: string;
+  animalId: number;
+}
 
 export enum ModalType {
     None,

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
 import DonateModal from './components/modals/DonateModal';
@@ -8,7 +7,7 @@ import AddAnimalModal from './components/modals/AddAnimalModal';
 import EditAnimalModal from './components/modals/EditAnimalModal';
 import GamificationModal from './components/modals/GamificationModal';
 import { useAnimalData } from './hooks/useAnimalData';
-import { ModalType, AppView, Role, AuthScreen, Animal } from './types';
+import { ModalType, AppView, Role, AuthScreen, Animal, Shelter, ShelterStatus, User, Like, Donation } from './types';
 import { allBadges, BadgeKey } from './data/badges';
 import BottomNav from './components/BottomNav';
 import DiscoverView from './views/DiscoverView';
@@ -25,7 +24,62 @@ const App: React.FC = () => {
   const [authScreen, setAuthScreen] = useState<AuthScreen>(AuthScreen.Login);
   const [animals, setAnimals] = useState<Animal[]>(initialAnimals);
   const [animalToEdit, setAnimalToEdit] = useState<Animal | null>(null);
-  
+  const [users, setUsers] = useState<User[]>([{
+    id: 'user-123',
+    name: 'Alex Ray',
+    role: Role.User
+  }]); // Mock user
+  const [shelters, setShelters] = useState<Shelter[]>([{
+    id: 'spca1',
+    name: 'Cape Town SPCA',
+    status: ShelterStatus.Approved,
+    availableWalkSlots: ["Saturday 9:00 AM", "Saturday 11:00 AM", "Sunday 10:00 AM", "Sunday 2:00 PM"]
+  }, {
+    id: 'darg',
+    name: 'DARG Hout Bay',
+    status: ShelterStatus.Approved,
+    availableWalkSlots: ["Monday 10:00 AM", "Wednesday 3:00 PM"]
+  }, {
+    id: 'awss',
+    name: 'AWSS Stellenbosch',
+    status: ShelterStatus.Approved,
+    availableWalkSlots: ["Tuesday 11:00 AM", "Thursday 1:00 PM"]
+  }, {
+    id: 'tears',
+    name: 'TEARS Animal Rescue',
+    status: ShelterStatus.Pending,
+    availableWalkSlots: []
+  }
+]); // Mock shelters, one pending
+  const [walkRequests, setWalkRequests] = useState<any[]>([
+        {
+            id: 'walk-req-1',
+            animalId: 4,
+            shelterId: 'spca1',
+            userId: 'user-123',
+            slot: 'Saturday 9:00 AM',
+            status: 'pending'
+        },
+        {
+            id: 'walk-req-2',
+            animalId: 7,
+            shelterId: 'awss',
+            userId: 'user-123',
+            slot: 'Sunday 2:00 PM',
+            status: 'accepted'
+        }
+    ]); // Mock walk requests
+  const [likes, setLikes] = useState<Like[]>([
+    { userId: 'user-123', animalId: 1 },
+    { userId: 'user-123', animalId: 2 },
+    { userId: 'user-123', animalId: 4 },
+  ]); // Mock likes
+  const [donations, setDonations] = useState<Donation[]>([
+    { id: 'don-1', userId: 'user-123', animalId: 4, shelterId: 'spca1', amount: 100, date: Date.now() },
+    { id: 'don-2', userId: 'user-123', animalId: 1, shelterId: 'spca1', amount: 50, date: Date.now() },
+  ]); // Mock donations
+
+
   const animalData = useAnimalData(animals);
   const { currentAnimal, nextAnimal } = animalData;
   const [activeView, setActiveView] = useState<AppView>(AppView.Discover);
@@ -61,17 +115,42 @@ const App: React.FC = () => {
 
   const handleLogin = (selectedRole: Role) => {
     setRole(selectedRole);
-    if (selectedRole === Role.User) {
-      setActiveView(AppView.Discover);
+        if (selectedRole === Role.User) {
+          setActiveView(AppView.Discover);
+        }
+  };
+
+  const handleSignUp = (details: { role: Role; email: string; name: string; address?: string }) => {
+    const { role, name } = details;
+    if (role === Role.User) {
+        const newUser: User = { id: `user-${Date.now()}`, name, role };
+        setUsers(prev => [...prev, newUser]);
+        setShowToast(`Welcome, ${name}! Your account has been created.`);
+    } else if (role === Role.Shelter) {
+        const newShelter: Shelter = { id: `shelter-${Date.now()}`, name, status: ShelterStatus.Pending, availableWalkSlots: [] };
+        setShelters(prev => [...prev, newShelter]);
+        setShowToast(`Thank you for registering, ${name}! Your application is pending approval.`);
+    }
+    setRole(role);
+    setAuthScreen(AuthScreen.Login);
+  };
+
+  const handleUpdateShelterStatus = (shelterId: string, status: ShelterStatus) => {
+    setShelters(prev => prev.map(s => s.id === shelterId ? { ...s, status } : s));
+    const shelter = shelters.find(s => s.id === shelterId);
+    if(shelter) {
+        setShowToast(`Shelter "${shelter.name}" has been ${status.toLowerCase()}.`);
     }
   };
-  
-  const handleSignUp = (selectedRole: Role) => {
-    setRole(selectedRole);
-    if (selectedRole === Role.User) {
-      setActiveView(AppView.Discover);
-    }
-  };
+
+   const handleUpdateShelterWalkSlots = (shelterId: string, newSlots: string[]) => {
+        setShelters(prev =>
+            prev.map(shelter =>
+                shelter.id === shelterId ? { ...shelter, availableWalkSlots: newSlots } : shelter
+            )
+        );
+        setShowToast("Walk Slots Updated");
+    };
 
   const handleLogout = () => {
     setRole(null);
@@ -93,9 +172,18 @@ const App: React.FC = () => {
     checkAndAwardBadges(newStats);
     nextAnimal(currentAnimal.id);
   };
-  
-  const handleDonateConfirm = (amount: number) => {
+
+  const handleDonateConfirm = (amount: number, shelterId: string) => {
     if (!currentAnimal) return;
+    const newDonation: Donation = {
+        id: `don-${Date.now()}`,
+        userId: users.length > 0 ? users[0].id : 'unknown-user', // Assign to a mock user for now
+        animalId: currentAnimal.id,
+        shelterId,
+        amount,
+        date: Date.now()
+    };
+    setDonations(prev => [...prev, newDonation]);
     setActiveModal(ModalType.None);
     setShowToast(`Thank you for your R${amount} donation to ${currentAnimal.name}!`);
     const newStats = { 
@@ -107,16 +195,59 @@ const App: React.FC = () => {
     checkAndAwardBadges(newStats);
     nextAnimal(currentAnimal.id);
   };
-  
-  const handleWalkConfirm = () => {
-    if (!currentAnimal) return;
-    setActiveModal(ModalType.None);
-    setShowToast(`Your walk with ${currentAnimal.name} is booked!`);
-    const newStats = { ...activityStats, walks: activityStats.walks + 1 };
-    setActivityStats(newStats);
-    checkAndAwardBadges(newStats);
-    nextAnimal(currentAnimal.id);
-  };
+
+    const handleAcceptWalkRequest = (requestId: string) => {
+        setWalkRequests(prev =>
+            prev.map(request =>
+                request.id === requestId ? { ...request, status: 'accepted' } : request
+            )
+        );
+        setShowToast("Walk Request Accepted");
+    };
+
+    const handleDeclineWalkRequest = (requestId: string) => {
+        setWalkRequests(prev =>
+            prev.map(request =>
+                request.id === requestId ? { ...request, status: 'declined' } : request
+            )
+        );
+        setShowToast("Walk Request Declined");
+    };
+
+   const handleWalkRequest = (animalId: number, slot: string) => {
+        if (!role) return;
+
+        // Ensure currentAnimal is defined and has a shelterId
+        if (!currentAnimal) {
+            console.error("No animal selected.");
+            return;
+        }
+
+        const shelter = shelters.find(shelter => shelter.id === currentAnimal.shelterId);
+
+        if (!shelter) {
+            console.error("Shelter not found for animal.");
+            return;
+        }
+
+        const newRequest = {
+            id: `walk-req-${Date.now()}`,
+            animalId: animalId,
+            shelterId: shelter.id,
+            userId: users.length > 0 ? users[0].id : 'unknown-user',
+            slot: slot,
+            status: 'pending'
+        };
+
+        setWalkRequests(prev => [...prev, newRequest]);
+        setActiveModal(ModalType.None);
+        setShowToast(`Walk requested with ${currentAnimal.name} on ${slot}!`);
+
+         const newStats = { ...activityStats, walks: activityStats.walks + 1 };
+         setActivityStats(newStats);
+         checkAndAwardBadges(newStats);
+         nextAnimal(currentAnimal.id);
+    };
 
   const handleShareConfirm = () => {
     if(!currentAnimal) return;
@@ -127,11 +258,11 @@ const App: React.FC = () => {
     // Note: we don't advance the animal on share, so user can perform other actions.
   };
 
-  const handleAddAnimalConfirm = (newAnimalData: Omit<Animal, 'id' | 'shelter' | 'badges' | 'distance'>) => {
+  const handleAddAnimalConfirm = (newAnimalData: Omit<Animal, 'id' | 'shelterId' | 'badges' | 'distance'>) => {
     const newAnimal: Animal = {
         ...newAnimalData,
         id: Date.now(), // simple unique id
-        shelter: { id: 'spca1', name: 'Cape Town SPCA' }, // Hardcoded for prototype
+        shelterId: 'spca1', // Hardcoded for prototype
         badges: [/* can add logic here */],
         distance: Math.floor(Math.random() * 20) + 1, // Random distance for prototype
     };
@@ -170,9 +301,9 @@ const App: React.FC = () => {
   const renderUserView = () => {
     switch(activeView) {
       case AppView.Dashboard:
-        return <DashboardView animals={animals} />;
+        return <DashboardView animals={animals} shelters={shelters} />;
       case AppView.Profile:
-        return <ProfileView onLogout={handleLogout} activityStats={activityStats} earnedBadges={earnedBadges} />;
+        return <ProfileView onLogout={handleLogout} activityStats={activityStats} earnedBadges={earnedBadges}  walkRequests={walkRequests.filter(req => req.userId === users[0].id)} donations={donations.filter(don => don.userId === users[0].id)} />;
       case AppView.Discover:
       default:
         return <DiscoverView 
@@ -181,6 +312,7 @@ const App: React.FC = () => {
                   onOpenDonate={() => setActiveModal(ModalType.Donate)}
                   onOpenWalk={() => setActiveModal(ModalType.Walk)}
                   onOpenShare={() => setActiveModal(ModalType.Share)}
+                  onLike={handleLike}
                 />;
     }
   };
@@ -194,37 +326,51 @@ const App: React.FC = () => {
         return <LoginView onLogin={handleLogin} onNavigateToSignUp={() => setAuthScreen(AuthScreen.SignUp)} />;
     }
   }
-  
+
   if (role === Role.Admin) {
     return (
       <div className="h-screen w-screen bg-gray-100 text-gray-800 flex flex-col overflow-hidden font-sans">
         <Header />
         <main className="flex-grow w-full flex flex-col items-center pt-20 pb-24 relative p-4 overflow-y-auto">
-          <AdminView onLogout={handleLogout} animals={animals} onOpenEditAnimalModal={handleOpenEditAnimalModal} onDeleteAnimal={handleDeleteAnimal} />
+          <AdminView
+            onLogout={handleLogout}
+            animals={animals}
+            shelters={shelters}
+            onOpenEditAnimalModal={handleOpenEditAnimalModal}
+            onDeleteAnimal={handleDeleteAnimal}
+            onUpdateShelterStatus={handleUpdateShelterStatus}
+          />
         </main>
-        <EditAnimalModal isOpen={activeModal === ModalType.EditAnimal} onClose={closeModal} onConfirm={handleEditAnimalConfirm} animalToEdit={animalToEdit}/>
+        <EditAnimalModal isOpen={activeModal === ModalType.EditAnimal} onClose={closeModal} onConfirm={handleEditAnimalConfirm} animalToEdit={animalToEdit} />
       </div>
     );
   }
-  
+
   if (role === Role.Shelter) {
     // A real app would get the shelter's ID upon login.
-    const myShelterId = 'spca1';
+    const myShelterId = 'spca1'; // Hardcoded for prototype
     return (
       <div className="h-screen w-screen bg-gray-100 text-gray-800 flex flex-col overflow-hidden font-sans">
         <Header />
         <main className="flex-grow w-full flex flex-col items-center pt-20 pb-24 relative p-4 overflow-y-auto">
-          <ShelterView 
-            onLogout={handleLogout} 
+          <ShelterView
+            onLogout={handleLogout}
             shelterId={myShelterId}
             animals={animals}
+            shelters={shelters}
+            walkRequests={walkRequests.filter(req => req.shelterId === myShelterId)}
+            likes={likes.filter(like => animals.find(animal => animal.id === like.animalId)?.shelterId === myShelterId)}
+            donations={donations.filter(don => don.shelterId === myShelterId)}
             onOpenAddAnimalModal={() => setActiveModal(ModalType.AddAnimal)}
             onOpenEditAnimalModal={handleOpenEditAnimalModal}
             onDeleteAnimal={handleDeleteAnimal}
-            />
+            onAcceptWalkRequest={handleAcceptWalkRequest}
+            onDeclineWalkRequest={handleDeclineWalkRequest}
+            onUpdateShelterWalkSlots={handleUpdateShelterWalkSlots}
+          />
         </main>
         <AddAnimalModal isOpen={activeModal === ModalType.AddAnimal} onClose={closeModal} onConfirm={handleAddAnimalConfirm} />
-        <EditAnimalModal isOpen={activeModal === ModalType.EditAnimal} onClose={closeModal} onConfirm={handleEditAnimalConfirm} animalToEdit={animalToEdit}/>
+        <EditAnimalModal isOpen={activeModal === ModalType.EditAnimal} onClose={closeModal} onConfirm={handleEditAnimalConfirm} animalToEdit={animalToEdit} />
       </div>
     );
   }
@@ -237,34 +383,36 @@ const App: React.FC = () => {
       <main className="flex-grow w-full flex flex-col items-center pt-20 pb-24 relative p-4 overflow-y-auto">
         {renderUserView()}
       </main>
-      
+
       <BottomNav activeView={activeView} onNavigate={setActiveView} />
 
       <>
-          <DonateModal isOpen={activeModal === ModalType.Donate} onClose={closeModal} animal={currentAnimal} onConfirm={handleDonateConfirm} />
-          <WalkModal isOpen={activeModal === ModalType.Walk} onClose={closeModal} animal={currentAnimal} onConfirm={handleWalkConfirm} />
-          <ShareModal isOpen={activeModal === ModalType.Share} onClose={closeModal} animal={currentAnimal} onShared={handleShareConfirm} />
-          <GamificationModal 
-            isOpen={activeModal === ModalType.Gamification && !!achievement}
-            onClose={closeModal}
-            title={achievement?.title || ''}
-            description={achievement?.description || ''}
-          />
+        <DonateModal isOpen={activeModal === ModalType.Donate} onClose={closeModal} animal={currentAnimal} onConfirm={handleDonateConfirm} />
+        <WalkModal isOpen={activeModal === ModalType.Walk} onClose={closeModal} animal={currentAnimal} handleWalkRequest={handleWalkRequest} availableWalkSlots={shelters.find(shelter => shelter.id === currentAnimal?.shelterId)?.availableWalkSlots || []}/>
+        <ShareModal isOpen={activeModal === ModalType.Share} onClose={closeModal} animal={currentAnimal} onShared={handleShareConfirm} />
+        <GamificationModal
+          isOpen={activeModal === ModalType.Gamification && !!achievement}
+          onClose={closeModal}
+          title={achievement?.title || ''}
+          description={achievement?.description || ''}
+        />
       </>
-      
+
       {showToast && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-green-500 text-white px-6 py-3 rounded-full shadow-lg z-50 animate-fade-in-up">
-            {showToast}
+          {showToast}
         </div>
       )}
 
-      <style>{`
+      <style>
+        {`
         @keyframes fade-in-up {
           from { opacity: 0; transform: translateY(20px); }
           to { opacity: 1; transform: translateY(0); }
         }
         .animate-fade-in-up { animation: fade-in-up 0.3s ease-out forwards; }
-      `}</style>
+        `}
+      </style>
     </div>
   );
 };

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import ModalWrapper from './ModalWrapper';
 import { Animal } from '../../types';
@@ -7,19 +6,18 @@ interface WalkModalProps {
   isOpen: boolean;
   onClose: () => void;
   animal: Animal | null;
-  onConfirm: () => void;
+  handleWalkRequest: (animalId: number, slot: string) => void;
+  availableWalkSlots: string[];
 }
 
-const WalkModal: React.FC<WalkModalProps> = ({ isOpen, onClose, animal, onConfirm }) => {
+const WalkModal: React.FC<WalkModalProps> = ({ isOpen, onClose, animal, handleWalkRequest, availableWalkSlots }) => {
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
 
   if (!animal) return null;
 
-  const timeSlots = ["Saturday 9:00 AM", "Saturday 11:00 AM", "Sunday 10:00 AM", "Sunday 2:00 PM"];
-
   const handleConfirm = () => {
     if (selectedSlot) {
-      onConfirm();
+      handleWalkRequest(animal.id, selectedSlot)
     }
   };
 
@@ -29,15 +27,19 @@ const WalkModal: React.FC<WalkModalProps> = ({ isOpen, onClose, animal, onConfir
         Choose an available 45-minute slot to take {animal.name} for a walk. You'll receive a confirmation and a digital waiver via email.
       </p>
       <div className="flex flex-col gap-3 mb-6">
-        {timeSlots.map(slot => (
-          <button
-            key={slot}
-            onClick={() => setSelectedSlot(slot)}
-            className={`p-3 rounded-lg text-left font-semibold transition-colors ${selectedSlot === slot ? 'bg-teal-500 text-white' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}`}
-          >
-            {slot}
-          </button>
-        ))}
+        {availableWalkSlots.length > 0 ? (
+          availableWalkSlots.map(slot => (
+            <button
+              key={slot}
+              onClick={() => setSelectedSlot(slot)}
+              className={`p-3 rounded-lg text-left font-semibold transition-colors ${selectedSlot === slot ? 'bg-teal-500 text-white' : 'bg-gray-200 text-gray-800 hover:bg-gray-300'}`}
+            >
+              {slot}
+            </button>
+          ))
+        ) : (
+          <p className="text-gray-500">No walk slots currently available for this animal.</p>
+        )}
       </div>
       <button
         onClick={handleConfirm}

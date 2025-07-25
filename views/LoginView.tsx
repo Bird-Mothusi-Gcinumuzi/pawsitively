@@ -1,14 +1,20 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import { PawIcon, UserCircleIcon, HomeIcon, TrophyIcon } from '../components/icons';
 import { Role } from '../types';
 
 interface LoginViewProps {
-  onLogin: (role: Role) => void;
+  onLogin: (email: string, password: string, role: Role) => void;
   onNavigateToSignUp: () => void;
 }
 
 const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleLoginAttempt = (role: Role) => {
+    onLogin(email, password, role);
+  };
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-rose-50 text-gray-800 p-4 font-sans">
       <main className="flex flex-col items-center justify-center text-center w-full">
@@ -17,20 +23,37 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) =>
           Pawsitively
         </h1>
         <p className="mt-2 text-lg text-gray-600 animate-fade-in-up" style={{animationDelay: '200ms'}}>
-          Welcome! How are you joining us today?
+          Welcome back! Please log in.
         </p>
 
-        <div className="w-full max-w-sm mt-12 space-y-4 animate-fade-in-up" style={{animationDelay: '300ms'}}>
+        <div className="w-full max-w-sm mt-8 space-y-4 animate-fade-in-up" style={{animationDelay: '300ms'}}>
+          <input
+            type="email"
+            placeholder="Email Address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
+          />
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-400 focus:border-rose-400 outline-none transition"
+          />
+
           <button
-            onClick={() => onLogin(Role.User)}
-            aria-label="Continue as a User"
-            className="w-full flex items-center justify-center gap-3 text-lg font-semibold bg-white text-gray-700 px-6 py-4 rounded-xl shadow-md hover:bg-gray-50 hover:shadow-lg transition-all duration-200 ease-in-out transform hover:-translate-y-1"
+            onClick={() => handleLoginAttempt(Role.User)}
+            aria-label="Login as User"
+            className="w-full flex items-center justify-center gap-3 text-lg font-semibold bg-rose-500 text-white px-6 py-4 rounded-xl shadow-md hover:bg-rose-600 transition-all duration-200 ease-in-out transform hover:-translate-y-1"
           >
-            <UserCircleIcon className="w-6 h-6 text-indigo-500" />
-            <span>Continue as a User</span>
+            <UserCircleIcon className="w-6 h-6 text-white" />
+            <span>Login as User</span>
           </button>
           <button
-            onClick={() => onLogin(Role.Shelter)}
+            onClick={() => handleLoginAttempt(Role.Shelter)}
             aria-label="Login as a Shelter"
             className="w-full flex items-center justify-center gap-3 text-lg font-semibold bg-white text-gray-700 px-6 py-4 rounded-xl shadow-md hover:bg-gray-50 hover:shadow-lg transition-all duration-200 ease-in-out transform hover:-translate-y-1"
           >
@@ -38,7 +61,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) =>
             <span>Login as a Shelter</span>
           </button>
           <button
-            onClick={() => onLogin(Role.Admin)}
+            onClick={() => handleLoginAttempt(Role.Admin)}
             aria-label="Login as an Admin"
             className="w-full flex items-center justify-center gap-3 text-lg font-semibold bg-white text-gray-700 px-6 py-4 rounded-xl shadow-md hover:bg-gray-50 hover:shadow-lg transition-all duration-200 ease-in-out transform hover:-translate-y-1"
           >
