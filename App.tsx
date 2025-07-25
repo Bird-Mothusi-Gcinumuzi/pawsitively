@@ -113,11 +113,37 @@ const App: React.FC = () => {
     }
   };
 
-  const handleLogin = (selectedRole: Role) => {
-    setRole(selectedRole);
-        if (selectedRole === Role.User) {
-          setActiveView(AppView.Discover);
-        }
+  const handleLogin = (email: string, password: string, selectedRole: Role) => {
+    // Mock authentication logic
+    let authenticated = false;
+    let userName = '';
+
+    if (password === 'password') { // Simple mock password
+      if (selectedRole === Role.User && email === 'user@example.com') {
+        authenticated = true;
+        userName = 'Alex Ray';
+      } else if (selectedRole === Role.Shelter && email === 'shelter@example.com') {
+        authenticated = true;
+        userName = 'Cape Town SPCA';
+      } else if (selectedRole === Role.Admin && email === 'admin@example.com') {
+        authenticated = true;
+        userName = 'Admin User';
+      }
+    }
+
+    if (authenticated) {
+      setRole(selectedRole);
+      setShowToast(`Welcome back, ${userName}!`);
+      if (selectedRole === Role.User) {
+        setActiveView(AppView.Discover);
+      } else if (selectedRole === Role.Admin) {
+        setActiveView(AppView.Dashboard); // Admins might start on a dashboard or admin view
+      } else if (selectedRole === Role.Shelter) {
+        setActiveView(AppView.Dashboard); // Shelters might start on a dashboard or shelter view
+      }
+    } else {
+      setShowToast('Login failed. Please check your credentials and role.');
+    }
   };
 
   const handleSignUp = (details: { role: Role; email: string; name: string; address?: string }) => {
