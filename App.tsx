@@ -114,7 +114,9 @@ const App: React.FC = () => {
   };
 
   const handleLogin = (email: string, password: string, selectedRole: Role) => {
-    // Mock authentication logic
+    console.log('App.tsx handleLogin called with:', { email, selectedRole });
+
+    // Mock authentication logic - REPLACE THIS WITH REAL AUTHENTICATION
     let authenticated = false;
     let userName = '';
 
@@ -131,6 +133,7 @@ const App: React.FC = () => {
       }
     }
 
+    console.log('Mock authentication result:', authenticated);
     if (authenticated) {
       setRole(selectedRole);
       setShowToast(`Welcome back, ${userName}!`);
@@ -144,6 +147,7 @@ const App: React.FC = () => {
     } else {
       setShowToast('Login failed. Please check your credentials and role.');
     }
+    console.log('App.tsx handleLogin finished');
   };
 
   const handleSignUp = (details: { role: Role; email: string; name: string; address?: string }) => {

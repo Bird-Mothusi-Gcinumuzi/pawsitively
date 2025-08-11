@@ -12,6 +12,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) =>
   const [password, setPassword] = useState('');
 
   const handleLoginAttempt = (role: Role) => {
+    console.log('Login attempt with role:', role, 'Email:', email, 'Password:', password);
     onLogin(email, password, role);
   };
 
