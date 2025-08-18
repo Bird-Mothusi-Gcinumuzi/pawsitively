@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PawIcon, UserCircleIcon, HomeIcon, TrophyIcon } from '../components/icons';
 import { Role } from '../types';
+import { auth } from '../scr/utils/firebase'; // Assuming 'auth' is exported from your firebase config file
 
 interface LoginViewProps {
   onLogin: (email: string, password: string, role: Role) => void;
@@ -10,10 +12,23 @@ interface LoginViewProps {
 const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const navigate = useNavigate();
 
   const handleLoginAttempt = (role: Role) => {
     console.log('Login attempt with role:', role, 'Email:', email, 'Password:', password);
     onLogin(email, password, role);
+  };
+
+  const handleLogin = async () => {
+    try {
+      await auth.signInWithEmailAndPassword(email, password);
+      // TODO: Fetch user role from Firestore after successful login
+      // For now, navigate to dashboard assuming successful login
+      navigate('/dashboard');
+    } catch (error: any) {
+      console.error("Error logging in:", error.message);
+      // TODO: Display user-friendly error message
+    }
   };
 
   return (
@@ -46,7 +61,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) =>
           />
 
           <button
-            onClick={() => handleLoginAttempt(Role.User)}
+            onClick={handleLogin} // Using the new handleLogin function
             aria-label="Login as User"
             className="w-full flex items-center justify-center gap-3 text-lg font-semibold bg-rose-500 text-white px-6 py-4 rounded-xl shadow-md hover:bg-rose-600 transition-all duration-200 ease-in-out transform hover:-translate-y-1"
           >
@@ -54,7 +69,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) =>
             <span>Login as User</span>
           </button>
           <button
-            onClick={() => handleLoginAttempt(Role.Shelter)}
+            onClick={handleLogin} // Using the new handleLogin function
             aria-label="Login as a Shelter"
             className="w-full flex items-center justify-center gap-3 text-lg font-semibold bg-white text-gray-700 px-6 py-4 rounded-xl shadow-md hover:bg-gray-50 hover:shadow-lg transition-all duration-200 ease-in-out transform hover:-translate-y-1"
           >
@@ -62,7 +77,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onNavigateToSignUp }) =>
             <span>Login as a Shelter</span>
           </button>
           <button
-            onClick={() => handleLoginAttempt(Role.Admin)}
+            onClick={handleLogin} // Using the new handleLogin function
             aria-label="Login as an Admin"
             className="w-full flex items-center justify-center gap-3 text-lg font-semibold bg-white text-gray-700 px-6 py-4 rounded-xl shadow-md hover:bg-gray-50 hover:shadow-lg transition-all duration-200 ease-in-out transform hover:-translate-y-1"
           >

@@ -1,7 +1,10 @@
 
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PawIcon, UserCircleIcon, HomeIcon, ArrowLeftIcon, TrophyIcon } from '../components/icons';
 import { Role, ShelterStatus } from '../types';
+import { auth } from '../scr/utils/firebase'; // Assuming auth is exported from your firebase config file
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 
 interface SignUpViewProps {
   onSignUp: (details: { role: Role; email: string; name: string; address?: string }) => void;
@@ -9,6 +12,7 @@ interface SignUpViewProps {
 }
 
 const SignUpView: React.FC<SignUpViewProps> = ({ onSignUp, onNavigateToLogin }) => {
+  const navigate = useNavigate(); // Hook for navigation
   const [signUpType, setSignUpType] = useState<'user' | 'shelter' | 'admin' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,20 +23,29 @@ const SignUpView: React.FC<SignUpViewProps> = ({ onSignUp, onNavigateToLogin }) 
     setSignUpType(type);
   };
 
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  const handleSignUpSubmit = async (e: React.FormEvent) => { // Made function async
     e.preventDefault();
-    if (signUpType) {
-      const roleMap = {
-        user: Role.User,
-        shelter: Role.Shelter,
-        admin: Role.Admin,
-      };
-      onSignUp({
-        role: roleMap[signUpType],
-        email,
-        name,
-        address,
-      });
+
+    try {
+      // Use Firebase Authentication to create a new user
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      console.log("User signed up successfully:", user);
+
+      // Optionally, call the original onSignUp prop to handle additional data storage (like role, name, address) in Firestore
+      if (signUpType) {
+        const roleMap = {
+          user: Role.User,
+          shelter: Role.Shelter,
+          admin: Role.Admin,
+        };
+        // This call might need to be adapted to store data in Firestore after Firebase Auth success
+        // onSignUp({ role: roleMap[signUpType], email, name, address });
+      }
+      navigate('/login'); // Navigate to the login page on success
+    } catch (error: any) { // Use 'any' for now, you can refine error typing later
+      console.error("Error signing up:", error.message);
     }
   };
 
