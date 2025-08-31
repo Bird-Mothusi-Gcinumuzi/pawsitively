@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import DonateModal from './components/modals/DonateModal';
 import WalkModal from './components/modals/WalkModal';
 import ShareModal from './components/modals/ShareModal';
@@ -18,6 +19,7 @@ import SignUpView from './views/SignUpView';
 import ShelterView from './views/ShelterView';
 import AdminView from './views/AdminView';
 import { animals as initialAnimals } from './data/animals';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
 
 const App: React.FC = () => {
   const [role, setRole] = useState<Role | null>(null);
@@ -347,78 +349,87 @@ const App: React.FC = () => {
     }
   };
 
-  if (!role) {
-    switch(authScreen) {
-      case AuthScreen.SignUp:
-        return <SignUpView onSignUp={handleSignUp} onNavigateToLogin={() => setAuthScreen(AuthScreen.Login)} />;
-      case AuthScreen.Login:
-      default:
-        return <LoginView onLogin={handleLogin} onNavigateToSignUp={() => setAuthScreen(AuthScreen.SignUp)} />;
+  // Simple Protected Route Component
+  const ProtectedRoute: React.FC<{ children: JSX.Element }> = ({ children }) => {
+    const { user, loading } = useAuth();
+
+    if (loading) {
+      // You can render a loading spinner or component here
+      return <div className="flex justify-center items-center h-screen">Loading...</div>;
     }
-  }
 
-  if (role === Role.Admin) {
-    return (
-      <div className="h-screen w-screen bg-gray-100 text-gray-800 flex flex-col overflow-hidden font-sans">
-        <Header />
-        <main className="flex-grow w-full flex flex-col items-center pt-20 pb-24 relative p-4 overflow-y-auto">
-          <AdminView
-            onLogout={handleLogout}
-            animals={animals}
-            shelters={shelters}
-            onOpenEditAnimalModal={handleOpenEditAnimalModal}
-            onDeleteAnimal={handleDeleteAnimal}
-            onUpdateShelterStatus={handleUpdateShelterStatus}
-          />
-        </main>
-        <EditAnimalModal isOpen={activeModal === ModalType.EditAnimal} onClose={closeModal} onConfirm={handleEditAnimalConfirm} animalToEdit={animalToEdit} />
-      </div>
-    );
-  }
+    if (!user) {
+      // Redirect to the login page if not authenticated
+      return <Navigate to="/login" replace />;
+    }
 
-  if (role === Role.Shelter) {
-    // A real app would get the shelter's ID upon login.
-    const myShelterId = 'spca1'; // Hardcoded for prototype
-    return (
-      <div className="h-screen w-screen bg-gray-100 text-gray-800 flex flex-col overflow-hidden font-sans">
-        <Header />
-        <main className="flex-grow w-full flex flex-col items-center pt-20 pb-24 relative p-4 overflow-y-auto">
-          <ShelterView
-            onLogout={handleLogout}
-            shelterId={myShelterId}
-            animals={animals}
-            shelters={shelters}
-            walkRequests={walkRequests.filter(req => req.shelterId === myShelterId)}
-            likes={likes.filter(like => animals.find(animal => animal.id === like.animalId)?.shelterId === myShelterId)}
-            donations={donations.filter(don => don.shelterId === myShelterId)}
-            onOpenAddAnimalModal={() => setActiveModal(ModalType.AddAnimal)}
-            onOpenEditAnimalModal={handleOpenEditAnimalModal}
-            onDeleteAnimal={handleDeleteAnimal}
-            onAcceptWalkRequest={handleAcceptWalkRequest}
-            onDeclineWalkRequest={handleDeclineWalkRequest}
-            onUpdateShelterWalkSlots={handleUpdateShelterWalkSlots}
-          />
-        </main>
-        <AddAnimalModal isOpen={activeModal === ModalType.AddAnimal} onClose={closeModal} onConfirm={handleAddAnimalConfirm} />
-        <EditAnimalModal isOpen={activeModal === ModalType.EditAnimal} onClose={closeModal} onConfirm={handleEditAnimalConfirm} animalToEdit={animalToEdit} />
-      </div>
-    );
-  }
+    // Render the children if authenticated
+    return children;
+  };
 
-  // If we reach this point, role must be Role.User
+  // If we reach this point, we are rendering the authenticated routes
   return (
     <div className="h-screen w-screen bg-gray-100 text-gray-800 flex flex-col overflow-hidden font-sans">
       <Header />
 
       <main className="flex-grow w-full flex flex-col items-center pt-20 pb-24 relative p-4 overflow-y-auto">
-        {renderUserView()}
+        {/* We'll use react-router-dom Routes here */}
+        <Routes>
+          <Route path="/login" element={<LoginView onLogin={handleLogin} onNavigateToSignUp={() => setAuthScreen(AuthScreen.SignUp)} />} />
+          <Route path="/signup" element={<SignUpView onSignUp={handleSignUp} onNavigateToLogin={() => setAuthScreen(AuthScreen.Login)} />} />
+          
+          {/* Protected Routes */}
+          <Route path="/discover" element={<ProtectedRoute><DiscoverView 
+                  animalData={animalData}
+                  onAdopt={handleAdopt}
+                  onOpenDonate={() => setActiveModal(ModalType.Donate)}
+                  onOpenWalk={() => setActiveModal(ModalType.Walk)}
+                  onOpenShare={() => setActiveModal(ModalType.Share)}
+                  onLike={handleLike}
+                /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardView animals={animals} shelters={shelters} /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfileView onLogout={handleLogout} activityStats={activityStats} earnedBadges={earnedBadges}  walkRequests={walkRequests.filter(req => req.userId === users[0].id)} donations={donations.filter(don => don.userId === users[0].id)} /></ProtectedRoute>} />
+          
+          {/* Shelter Protected Route (needs role check eventually) */}
+           <Route path="/shelter" element={<ProtectedRoute>
+               {/* A real app would get the shelter's ID upon login. */}
+                {/* Needs role check here to ensure only shelters access this */}
+               <ShelterView
+                    onLogout={handleLogout}
+                    shelterId={'spca1'} // Hardcoded for prototype
+                    animals={animals}
+                    shelters={shelters}
+                    walkRequests={walkRequests.filter(req => req.shelterId === 'spca1')}
+                    likes={likes.filter(like => animals.find(animal => animal.id === like.animalId)?.shelterId === 'spca1')}
+                    donations={donations.filter(don => don.shelterId === 'spca1')}
+                    onOpenAddAnimalModal={() => setActiveModal(ModalType.AddAnimal)}
+                    onOpenEditAnimalModal={handleOpenEditAnimalModal}
+                    onDeleteAnimal={handleDeleteAnimal}
+                    onAcceptWalkRequest={handleAcceptWalkRequest}
+                    onDeclineWalkRequest={handleDeclineWalkRequest}
+                    onUpdateShelterWalkSlots={handleUpdateShelterWalkSlots}
+               />
+           </ProtectedRoute>} />
+
+          {/* Admin Protected Route (needs role check eventually) */}
+           <Route path="/admin" element={<ProtectedRoute>
+                {/* Needs role check here to ensure only admins access this */}
+               <AdminView onLogout={handleLogout} animals={animals} shelters={shelters} onOpenEditAnimalModal={handleOpenEditAnimalModal} onDeleteAnimal={handleDeleteAnimal} onUpdateShelterStatus={handleUpdateShelterStatus} />
+           </ProtectedRoute>} />
+          {/* Default route to redirect to login or discover based on auth state */}
+        </Routes>
       </main>
 
-      <BottomNav activeView={activeView} onNavigate={setActiveView} />
+  // If we reach this point, role must be Role.User
+      <main className="flex-grow w-full flex flex-col items-center pt-20 pb-24 relative p-4 overflow-y-auto">
+        {renderUserView()}
+      </main> */}
 
+      {/* Render BottomNav only if user is authenticated and not on auth screen */}
+      <BottomNav activeView={activeView} onNavigate={setActiveView} />
       <>
         <DonateModal isOpen={activeModal === ModalType.Donate} onClose={closeModal} animal={currentAnimal} onConfirm={handleDonateConfirm} />
-        <WalkModal isOpen={activeModal === ModalType.Walk} onClose={closeModal} animal={currentAnimal} handleWalkRequest={handleWalkRequest} availableWalkSlots={shelters.find(shelter => shelter.id === currentAnimal?.shelterId)?.availableWalkSlots || []}/>
+        <WalkModal isOpen={activeModal === ModalType.Walk} onClose={closeModal} animal={currentAnimal} handleWalkRequest={handleWalkRequest} availableWalkSlots={shelters.find(shelter => shelter.id === currentAnimal?.shelterId)?.availableWalkSlots || []} />
         <ShareModal isOpen={activeModal === ModalType.Share} onClose={closeModal} animal={currentAnimal} onShared={handleShareConfirm} />
         <GamificationModal
           isOpen={activeModal === ModalType.Gamification && !!achievement}

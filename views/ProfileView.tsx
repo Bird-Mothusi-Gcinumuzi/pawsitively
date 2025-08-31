@@ -13,9 +13,9 @@ import {
 } from '../components/icons';
 import { allBadges, BadgeInfo, BadgeKey } from '../data/badges';
 
-interface ProfileViewProps {
-  onLogout: () => void;
-  activityStats: {
+import { useAuth } from '../src/context/AuthContext';
+
+interface ProfileViewProps {  activityStats: {
       adoptions: number;
       walks: number;
       donatedAmount: number;
@@ -72,7 +72,9 @@ const WalkRequestItem: React.FC<{ request: any }> = ({ request }) => (
 );
 
 
-const ProfileView: React.FC<ProfileViewProps> = ({ onLogout, activityStats, earnedBadges, walkRequests }) => {
+const ProfileView: React.FC<ProfileViewProps> = ({ activityStats, earnedBadges, walkRequests }) => {
+    const { logout } = useAuth();
+
   return (
     <div className="w-full max-w-md h-full flex flex-col gap-8 animate-fade-in-up">
       {/* Profile Header */}
@@ -141,7 +143,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ onLogout, activityStats, earn
              <ActionItem
                 icon={<LogoutIcon className="w-6 h-6" />}
                 label="Logout"
-                onClick={onLogout}
+                onClick={logout}
                 isLogout
             />
         </div>
